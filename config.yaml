@@ -1,0 +1,79 @@
+project:
+  symbol: BTCUSDT
+  start_date: '2021-01-01'
+  end_date: '2022-01-01'
+  base_url: https://data.binance.vision/data/spot/daily/klines
+  raw_interval: 1s
+  out_dir: data
+data:
+  frequencies:
+  - 10s
+  - 30s
+  - 1min
+  overwrite_processed: false
+  keep_downloaded_zips: false
+  timezone: UTC
+  save_raw_1s: false
+  raw_1s_partition: daily
+features:
+  rolling_windows:
+  - 10
+  - 30
+  - 120
+  clip_returns: 0.2
+  overwrite: false
+split:
+  # Time-based split: train/val/test
+  # Use validation for hyperparameter tuning, then report final metrics on test.
+  train_ratio: 0.4
+  val_ratio: 0.2
+isolation_forest:
+  n_estimators: 300
+  max_samples: 256
+  contamination: 0.01
+  random_state: 42
+  overwrite_model: false
+transformer_ae:
+  seed: 42
+  window: 120
+  d_model: 64
+  nhead: 4
+  num_layers: 3
+  dim_feedforward: 128
+  dropout: 0.1
+  lr: 0.0008
+  batch_size: 256
+  epochs: 6
+  steps_per_epoch: 600
+  use_prior_kl: true
+  prior_sigma: 6.0
+  prior_kl_weight: 0.05
+  device: auto
+  overwrite_model: false
+  log_every_steps: 100
+  score_log_every_batches: 50
+  auto_cpu_speedup: true
+tuning:
+  # Candidate quantiles for pointwise anomaly thresholding.
+  # Selected per frequency + per model using validation F1.
+  threshold_quantiles: [0.95, 0.97, 0.98, 0.985, 0.99, 0.995]
+  # IsolationForest hyperparameter grid.
+  isoforest_contaminations: [0.001, 0.003, 0.01, 0.03]
+  # TransformerAE scoring grid (reconstruction + w * attention-discrepancy).
+  transformer_discrepancy_weights: [0.0, 0.25, 0.5, 1.0]
+
+scoring:
+  # Used only if tuning.threshold_quantiles is empty.
+  threshold_quantile: 0.985
+flashcrash_rules:
+  drop_pct: 0.028
+  drop_window_bars: 30
+  rebound_pct: 0.015
+  rebound_window_bars: 150
+  merge_separation_bars: 25
+evaluation:
+  match_tolerance_bars: 2
+outputs:
+  results_dir: results
+  # If true, plots also show raw pointwise anomaly candidates (faint dots).
+  plot_show_anomaly_points: true

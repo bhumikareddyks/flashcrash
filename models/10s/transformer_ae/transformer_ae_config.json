@@ -1,0 +1,11 @@
+{
+  "window": 120,
+  "d_model": 64,
+  "nhead": 4,
+  "num_layers": 3,
+  "dim_feedforward": 128,
+  "dropout": 0.1,
+  "use_prior_kl": true,
+  "prior_sigma": 6.0,
+  "prior_kl_weight": 0.05
+}
