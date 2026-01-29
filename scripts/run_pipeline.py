@@ -1,19 +1,3 @@
-"""
-End-to-end flash-crash detection pipeline (per configured resampling frequency).
-
-Pipeline (per frequency):
-1) Download/ensure 1s Binance data → resample to target frequencies.
-2) Build/load cached engineered features.
-3) Split into Train / (optional Val) / Test by index.
-4) Build rule-based flashcrash reference (pseudo-ground-truth).
-5) Train + tune:
-   - Isolation Forest (point scores → threshold → candidates → flashcrash rules)
-   - Transformer AutoEncoder (recon (+ discrepancy) → threshold → candidates → rules)
-6) Save: events, scores, tuning tables, metrics JSON, plots, summary CSVs.
-
-Note: “metrics” measure agreement with the rule-based reference, not real market labels.
-"""
-
 from __future__ import annotations
 
 import argparse
