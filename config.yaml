@@ -1,7 +1,7 @@
 project:
   symbol: BTCUSDT
   start_date: '2021-01-01'
-  end_date: '2022-01-01'
+  end_date: '2021-12-31'
   base_url: https://data.binance.vision/data/spot/daily/klines
   raw_interval: 1s
   out_dir: data

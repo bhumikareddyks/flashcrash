@@ -10,7 +10,7 @@ PROJECT_TITLE = "Hybrid Unsupervised Flash-Crash Detection in High-Frequency Cry
 st.set_page_config(page_title=PROJECT_TITLE, layout="wide")
 
 # -------------------------
-# Minimal styling (light theme safe)
+# Styling (light-theme safe + KPI cards that always fit)
 # -------------------------
 st.markdown(
     """
@@ -18,11 +18,36 @@ st.markdown(
 .block-container { padding-top: 1.0rem; padding-bottom: 2.25rem; }
 h1, h2, h3 { letter-spacing: -0.02em; }
 h1 { margin-bottom: 0.2rem; }
-[data-testid="stMetric"] { border: 1px solid rgba(0,0,0,0.08); border-radius: 14px; padding: 10px; }
-[data-testid="stMetricLabel"] { font-size: 0.9rem; }
 [data-testid="stDataFrame"] { border-radius: 14px; overflow: hidden; border: 1px solid rgba(0,0,0,0.08); }
 .small-note { color: rgba(0,0,0,0.60); font-size: 0.85rem; margin-top: -6px; }
 hr { margin: 0.75rem 0 1rem 0; }
+
+/* ===== Custom KPI cards that always fit (wrap + responsive font) ===== */
+.kpi-card{
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 14px;
+  padding: 12px 12px;
+  background: rgba(255,255,255,0.92);
+  height: 100%;
+}
+.kpi-label{
+  font-size: clamp(0.74rem, 0.9vw, 0.92rem);
+  color: rgba(0,0,0,0.65);
+  margin-bottom: 6px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+.kpi-value{
+  font-size: clamp(0.92rem, 1.15vw, 1.20rem);
+  font-weight: 800;
+  color: rgba(0,0,0,0.88);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -34,11 +59,13 @@ hr { margin: 0.75rem 0 1rem 0; }
 # dashboard/app.py -> project root = dashboard/..
 ROOT = Path(__file__).resolve().parents[1]
 
+
 def find_first_existing(paths):
     for p in paths:
         if p is not None and Path(p).exists():
             return Path(p)
     return None
+
 
 def find_metrics_file() -> Optional[Path]:
     common = [
@@ -63,6 +90,7 @@ def find_metrics_file() -> Optional[Path]:
 
     return None
 
+
 metrics_path = find_metrics_file()
 
 if metrics_path is not None and metrics_path.exists():
@@ -81,6 +109,7 @@ plots_dir.mkdir(parents=True, exist_ok=True)
 freqs = ["10s", "30s", "1min"]
 freq_label = {"10s": "10seconds", "30s": "30seconds", "1min": "1 min"}
 file_tag = {"10s": "10seconds", "30s": "30seconds", "1min": "1min"}
+
 
 def resolve_plot(freq: str, model_key: str) -> Optional[Path]:
     tag = file_tag.get(freq, freq)
@@ -116,11 +145,16 @@ def resolve_plot(freq: str, model_key: str) -> Optional[Path]:
         if hits:
             hits_sorted = sorted(
                 hits,
-                key=lambda x: (str(freq) not in str(x).lower(), str(model_key) not in str(x).lower(), len(str(x)))
+                key=lambda x: (
+                    str(freq) not in str(x).lower(),
+                    str(model_key) not in str(x).lower(),
+                    len(str(x)),
+                ),
             )
             return hits_sorted[0]
 
     return None
+
 
 def fmt(x, nd=4):
     try:
@@ -130,6 +164,7 @@ def fmt(x, nd=4):
     except Exception:
         return "—"
 
+
 def fmt_int(x):
     try:
         if pd.isna(x):
@@ -138,8 +173,22 @@ def fmt_int(x):
     except Exception:
         return "—"
 
+
 def label_model(m: str) -> str:
     return {"isoforest": "Isolation Forest", "transformer_ae": "Transformer Auto Encoder"}.get(m, m)
+
+
+def kpi_card(label: str, value: str):
+    st.markdown(
+        f"""
+<div class="kpi-card">
+  <div class="kpi-label">{label}</div>
+  <div class="kpi-value">{value}</div>
+</div>
+        """,
+        unsafe_allow_html=True,
+    )
+
 
 # -------------------------
 # Sidebar navigation
@@ -151,7 +200,7 @@ nav = st.sidebar.selectbox(
     index=0,
 )
 
-# ✅ clean status (no green popup)
+# Clean status (no green popup)
 st.sidebar.markdown(f"<div class='small-note'>{metrics_note}</div>", unsafe_allow_html=True)
 
 st.sidebar.markdown("**Legend**")
@@ -179,20 +228,27 @@ if nav == "Home":
         show["Dataset"] = show["frequency"].map(freq_label).fillna(show["frequency"])
         show["Model"] = show["model"].map(label_model)
         cols = [
-            "Dataset", "Model",
-            "test_precision", "test_recall", "test_f1",
-            "test_tp", "test_fp", "test_fn",
+            "Dataset",
+            "Model",
+            "test_precision",
+            "test_recall",
+            "test_f1",
+            "test_tp",
+            "test_fp",
+            "test_fn",
             "false_alarms_per_day_test",
         ]
-        show = show[cols].rename(columns={
-            "test_precision": "Precision",
-            "test_recall": "Recall",
-            "test_f1": "F1",
-            "test_tp": "TP",
-            "test_fp": "FP",
-            "test_fn": "FN",
-            "false_alarms_per_day_test": "False alarms/day",
-        })
+        show = show[cols].rename(
+            columns={
+                "test_precision": "Precision",
+                "test_recall": "Recall",
+                "test_f1": "F1",
+                "test_tp": "TP",
+                "test_fp": "FP",
+                "test_fn": "FN",
+                "false_alarms_per_day_test": "False alarms/day",
+            }
+        )
         st.dataframe(show, use_container_width=True, hide_index=True)
     else:
         st.info("No metrics rows available yet.")
@@ -255,30 +311,43 @@ else:
                 r = df_models.loc[s.idxmin()]
                 lowest_fpday = f"{label_model(r['model'])} ({fmt(r.get('false_alarms_per_day_test'))}/day)"
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Reference flash crashes (test)", n_true)
-    c2.metric("Best model (Test F1)", best_f1)
-    c3.metric("Best model (Recall)", best_recall)
-    c4.metric("Lowest false alarms/day", lowest_fpday)
+    # ✅ KPI cards that wrap and always fit
+    c1, c2, c3, c4 = st.columns(4, gap="large")
+    with c1:
+        kpi_card("Reference flash crashes (test)", n_true)
+    with c2:
+        kpi_card("Best model (Test F1)", best_f1)
+    with c3:
+        kpi_card("Best model (Recall)", best_recall)
+    with c4:
+        kpi_card("Lowest false alarms/day", lowest_fpday)
 
     st.subheader("Scores for testing phase")
     if not df_models.empty:
         show = df_models.copy()
         show["Model"] = show["model"].map(label_model)
-        show = show[[
-            "Model",
-            "test_precision", "test_recall", "test_f1",
-            "test_tp", "test_fp", "test_fn",
-            "false_alarms_per_day_test",
-        ]].rename(columns={
-            "test_precision": "Precision",
-            "test_recall": "Recall",
-            "test_f1": "F1",
-            "test_tp": "TP",
-            "test_fp": "FP",
-            "test_fn": "FN",
-            "false_alarms_per_day_test": "False alarms/day",
-        })
+        show = show[
+            [
+                "Model",
+                "test_precision",
+                "test_recall",
+                "test_f1",
+                "test_tp",
+                "test_fp",
+                "test_fn",
+                "false_alarms_per_day_test",
+            ]
+        ].rename(
+            columns={
+                "test_precision": "Precision",
+                "test_recall": "Recall",
+                "test_f1": "F1",
+                "test_tp": "TP",
+                "test_fp": "FP",
+                "test_fn": "FN",
+                "false_alarms_per_day_test": "False alarms/day",
+            }
+        )
         st.dataframe(show, use_container_width=True, hide_index=True)
     else:
         st.info("No metrics rows available yet.")
