@@ -560,17 +560,8 @@ def run_for_frequency(cfg: dict, paths, freq: str) -> dict:
 # Main entrypoint
 # =============================================================================
 def main() -> None:
-    """
-    Run:
-      python -m src.pipeline --config configs/default.yaml
+  
 
-    Writes:
-      results/<freq>/<model>/...
-      results/metrics_summary.json
-      results/metrics_summary_full.csv
-      results/metrics_summary.csv
-      results/plots/...
-    """
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=str, default="configs/default.yaml")
     args = ap.parse_args()
